@@ -1,0 +1,6 @@
+{
+  "name": "MediSentinel 1.0",
+  "description": "Intelligent Healthcare Resource Monitoring platform for monitoring healthcare facilities, medicine availability, stock shortages, excess inventory, and redistribution recommendations across Rwanda.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

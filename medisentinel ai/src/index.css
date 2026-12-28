@@ -1,0 +1,351 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #050c1a;
+  --color-navy-900: #0a162b;
+  --color-navy-800: #0f2240;
+  --color-navy-700: #163059;
+  --color-cyan-glow: #22d3ee;
+  --color-cyan-brand: #0891b2;
+  --color-ice: #e0f2fe;
+}
+
+:root {
+  color-scheme: light;
+  --ms-bg: #eef4fb;
+  --ms-bg-radial-1: rgba(6, 182, 212, 0.22);
+  --ms-bg-radial-2: rgba(139, 92, 246, 0.16);
+  --ms-bg-radial-3: rgba(244, 114, 182, 0.14);
+  --ms-bg-radial-4: rgba(16, 185, 129, 0.14);
+  --ms-bg-radial-5: rgba(251, 191, 36, 0.12);
+  --ms-glass-bg: rgba(255, 255, 255, 0.72);
+  --ms-glass-strong: rgba(255, 255, 255, 0.88);
+  --ms-glass-subtle: rgba(255, 255, 255, 0.56);
+  --ms-glass-border: rgba(255, 255, 255, 0.94);
+  --ms-glass-edge: rgba(15, 23, 42, 0.1);
+  --ms-glass-shadow:
+    0 14px 38px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ms-text-primary: #0b1e3b;
+  --ms-text-secondary: #334155;
+  --ms-text-muted: #52627a;
+  --ms-accent: #0891b2;
+  --ms-accent-soft: rgba(8, 145, 178, 0.14);
+  --ms-prism-grad: linear-gradient(
+    120deg,
+    #06b6d4 0%,
+    #3b82f6 25%,
+    #8b5cf6 52%,
+    #ec4899 76%,
+    #f59e0b 100%
+  );
+  --ms-prism-soft: linear-gradient(
+    135deg,
+    rgba(6, 182, 212, 0.14) 0%,
+    rgba(59, 130, 246, 0.1) 28%,
+    rgba(139, 92, 246, 0.12) 56%,
+    rgba(236, 72, 153, 0.09) 80%,
+    rgba(16, 185, 129, 0.1) 100%
+  );
+}
+
+.dark {
+  color-scheme: dark;
+  --ms-bg: #050b18;
+  --ms-bg-radial-1: rgba(34, 211, 238, 0.24);
+  --ms-bg-radial-2: rgba(139, 92, 246, 0.24);
+  --ms-bg-radial-3: rgba(236, 72, 153, 0.18);
+  --ms-bg-radial-4: rgba(16, 185, 129, 0.16);
+  --ms-bg-radial-5: rgba(251, 191, 36, 0.11);
+  --ms-glass-bg: rgba(11, 20, 42, 0.62);
+  --ms-glass-strong: rgba(9, 17, 36, 0.84);
+  --ms-glass-subtle: rgba(18, 30, 62, 0.48);
+  --ms-glass-border: rgba(255, 255, 255, 0.18);
+  --ms-glass-edge: rgba(196, 214, 255, 0.18);
+  --ms-glass-shadow:
+    0 20px 50px rgba(2, 6, 23, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --ms-text-primary: #f8fafc;
+  --ms-text-secondary: #dbe6f5;
+  --ms-text-muted: #9db0cc;
+  --ms-accent: #38bdf8;
+  --ms-accent-soft: rgba(56, 189, 248, 0.16);
+  --ms-prism-grad: linear-gradient(
+    120deg,
+    #22d3ee 0%,
+    #60a5fa 24%,
+    #a78bfa 50%,
+    #f472b6 76%,
+    #fbbf24 100%
+  );
+  --ms-prism-soft: linear-gradient(
+    135deg,
+    rgba(34, 211, 238, 0.16) 0%,
+    rgba(96, 165, 250, 0.12) 28%,
+    rgba(167, 139, 250, 0.15) 56%,
+    rgba(244, 114, 182, 0.12) 80%,
+    rgba(52, 211, 153, 0.12) 100%
+  );
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--ms-bg);
+    color: var(--ms-text-primary);
+    transition: background-color 220ms ease, color 220ms ease;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--ms-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Prismatic ambient canvas fallback & tinting */
+.ms-ambient-canvas {
+  background-color: var(--ms-bg);
+  background-image:
+    radial-gradient(ellipse 68% 52% at 10% 8%, var(--ms-bg-radial-1), transparent 62%),
+    radial-gradient(ellipse 60% 48% at 88% 12%, var(--ms-bg-radial-2), transparent 60%),
+    radial-gradient(ellipse 55% 50% at 82% 88%, var(--ms-bg-radial-3), transparent 62%),
+    radial-gradient(ellipse 52% 48% at 18% 86%, var(--ms-bg-radial-4), transparent 62%),
+    radial-gradient(ellipse 46% 36% at 52% 48%, var(--ms-bg-radial-5), transparent 68%);
+  background-attachment: fixed;
+}
+
+/* Iridescent liquid frosted glass surfaces */
+.ms-glass {
+  position: relative;
+  background: var(--ms-prism-soft), var(--ms-glass-bg);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--ms-glass-edge);
+  box-shadow: var(--ms-glass-shadow);
+}
+
+.ms-glass-strong {
+  position: relative;
+  background: var(--ms-glass-strong);
+  backdrop-filter: blur(28px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid var(--ms-glass-edge);
+  box-shadow: var(--ms-glass-shadow);
+}
+
+.ms-glass-subtle {
+  background: var(--ms-glass-subtle);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--ms-glass-edge);
+}
+
+/* Rainbow prism gradient text for flagship hero headlines */
+.ms-rainbow-text {
+  background: var(--ms-prism-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle iridescent rainbow hairline accent bar */
+.ms-rainbow-bar {
+  background: var(--ms-prism-grad);
+}
+
+/* Tasteful primary rainbow-spectrum action button */
+.ms-btn-prism {
+  background: linear-gradient(115deg, #0891b2 0%, #2563eb 38%, #7c3aed 72%, #db2777 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-prism:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 32px rgba(124, 58, 237, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* Prismatic active navigation item */
+.ms-nav-active {
+  background: linear-gradient(
+    110deg,
+    rgba(6, 182, 212, 0.22) 0%,
+    rgba(59, 130, 246, 0.18) 38%,
+    rgba(139, 92, 246, 0.2) 72%,
+    rgba(236, 72, 153, 0.16) 100%
+  );
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+:root:not(.dark) .ms-nav-active {
+  background: linear-gradient(
+    110deg,
+    rgba(6, 182, 212, 0.16) 0%,
+    rgba(59, 130, 246, 0.13) 38%,
+    rgba(139, 92, 246, 0.14) 72%,
+    rgba(236, 72, 153, 0.11) 100%
+  );
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Soft prismatic edge border wrapper */
+.ms-prism-ring {
+  position: relative;
+}
+
+.ms-prism-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    130deg,
+    rgba(34, 211, 238, 0.55),
+    rgba(96, 165, 250, 0.3),
+    rgba(167, 139, 250, 0.48),
+    rgba(244, 114, 182, 0.4),
+    rgba(52, 211, 153, 0.35)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Non-blur translucent card for overlaying active WebGL canvases */
+.ms-webgl-hud {
+  background: rgba(8, 17, 36, 0.8);
+  border: 1px solid rgba(196, 214, 255, 0.24);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.48);
+}
+
+:root:not(.dark) .ms-webgl-hud {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+.ms-input {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  color: #0b1e3b;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.dark .ms-input {
+  background: rgba(6, 14, 30, 0.68);
+  border: 1px solid rgba(196, 214, 255, 0.22);
+  color: #f8fafc;
+}
+
+.ms-input:focus {
+  border-color: var(--ms-accent);
+  outline: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 146, 184, 0.38);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 146, 184, 0.62);
+}
+
+/* Leaflet map refinements */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #0b162a;
+  z-index: 1;
+}
+
+:root:not(.dark) .leaflet-container {
+  background-color: #e4edf5;
+}
+
+.leaflet-control-zoom a {
+  background: var(--ms-glass-strong) !important;
+  color: var(--ms-text-primary) !important;
+  border-color: var(--ms-glass-edge) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  background: var(--ms-glass-strong);
+  color: var(--ms-text-primary);
+  border: 1px solid var(--ms-glass-edge);
+  box-shadow: var(--ms-glass-shadow);
+}
+
+.ms-marker-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.4), 0 2px 6px rgba(2, 6, 23, 0.5);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ms-marker-pin:hover {
+  transform: scale(1.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

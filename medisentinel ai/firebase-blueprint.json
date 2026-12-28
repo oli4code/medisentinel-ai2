@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated MediSentinel user account and role assignment (PII restricted).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 180 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "NATIONAL_ADMIN", "DISTRICT_ADMIN", "FACILITY_MANAGER", "VIEWER"] },
+        "assignedProvince": { "type": "string", "maxLength": 80 },
+        "assignedDistrict": { "type": "string", "maxLength": 80 },
+        "assignedFacilityId": { "type": "string", "maxLength": 128 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Facility": {
+      "title": "Healthcare Facility",
+      "description": "Registered hospital, health centre, clinic, or pharmacy in Rwanda.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Hospital", "Health Centre", "Clinic", "Pharmacy"] },
+        "province": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 180 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "lastReportAt": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["code", "name", "category", "province", "district", "sector", "latitude", "longitude", "status", "isSimulated", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Medicine": {
+      "title": "Medicine Catalogue Item",
+      "description": "Essential medicine reference record with configurable default thresholds.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "genericName": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "defaultCriticalThreshold": { "type": "number" },
+        "defaultMinThreshold": { "type": "number" },
+        "defaultMaxThreshold": { "type": "number" },
+        "isEssential": { "type": "boolean" },
+        "isSimulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["code", "name", "category", "unit", "defaultCriticalThreshold", "defaultMinThreshold", "defaultMaxThreshold", "isEssential", "isSimulated", "createdAt", "updatedAt"]
+    },
+    "InventoryRecord": {
+      "title": "Facility Inventory Record",
+      "description": "Stock quantity, thresholds, batch expiry, and status for a medicine at a facility.",
+      "type": "object",
+      "properties": {
+        "facilityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "facilityName": { "type": "string", "maxLength": 160 },
+        "province": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "medicineId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "medicineCode": { "type": "string", "maxLength": 40 },
+        "medicineName": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "quantity": { "type": "number" },
+        "criticalThreshold": { "type": "number" },
+        "minThreshold": { "type": "number" },
+        "maxThreshold": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "batchNumber": { "type": "string", "maxLength": 64 },
+        "stockStatus": { "type": "string", "enum": ["CRITICAL_SHORTAGE", "LOW_STOCK", "ADEQUATE", "EXCESS", "EXPIRED"] },
+        "lastUpdatedAt": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["facilityId", "medicineId", "quantity", "criticalThreshold", "minThreshold", "maxThreshold", "expiryDate", "stockStatus", "lastUpdatedAt", "updatedBy", "isSimulated"]
+    },
+    "InventoryTransaction": {
+      "title": "Inventory Transaction",
+      "description": "Immutable stock movement audit entry.",
+      "type": "object",
+      "properties": {
+        "inventoryId": { "type": "string", "maxLength": 128 },
+        "facilityId": { "type": "string", "maxLength": 128 },
+        "facilityName": { "type": "string", "maxLength": 160 },
+        "medicineId": { "type": "string", "maxLength": 128 },
+        "medicineCode": { "type": "string", "maxLength": 40 },
+        "medicineName": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["INITIAL", "INCOMING", "OUTGOING", "ADJUSTMENT", "REDISTRIBUTION_IN", "REDISTRIBUTION_OUT"] },
+        "previousQuantity": { "type": "number" },
+        "delta": { "type": "number" },
+        "newQuantity": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "referenceCode": { "type": "string", "maxLength": 80 },
+        "performedBy": { "type": "string", "maxLength": 128 },
+        "performedByName": { "type": "string", "maxLength": 120 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["inventoryId", "facilityId", "medicineId", "type", "previousQuantity", "delta", "newQuantity", "reason", "performedBy", "timestamp", "isSimulated"]
+    },
+    "AlertRecord": {
+      "title": "System Alert",
+      "description": "Automated shortage, excess, expiry, overdue report, or recommendation alert.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["CRITICAL_SHORTAGE", "STOCK_OUT", "EXCESS_STOCK", "EXPIRING_SOON", "EXPIRED", "OVERDUE_REPORT", "REDISTRIBUTION_PENDING"] },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 600 },
+        "facilityId": { "type": "string", "maxLength": 128 },
+        "facilityName": { "type": "string", "maxLength": 160 },
+        "province": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "medicineId": { "type": "string", "maxLength": 128 },
+        "medicineName": { "type": "string", "maxLength": 160 },
+        "inventoryId": { "type": "string", "maxLength": 128 },
+        "recommendationId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED"] },
+        "resolvedBy": { "type": "string", "maxLength": 128 },
+        "resolvedByName": { "type": "string", "maxLength": 120 },
+        "resolvedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["type", "severity", "title", "message", "facilityId", "status", "createdAt", "isSimulated"]
+    },
+    "RedistributionRecommendation": {
+      "title": "Redistribution Recommendation",
+      "description": "MediSentinel Intelligence Engine recommendation requiring human authorization.",
+      "type": "object",
+      "properties": {
+        "medicineId": { "type": "string", "maxLength": 128 },
+        "medicineCode": { "type": "string", "maxLength": 40 },
+        "medicineName": { "type": "string", "maxLength": 160 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "sourceFacilityId": { "type": "string", "maxLength": 128 },
+        "sourceFacilityName": { "type": "string", "maxLength": 160 },
+        "sourceDistrict": { "type": "string", "maxLength": 80 },
+        "sourceProvince": { "type": "string", "maxLength": 80 },
+        "sourceAvailableQty": { "type": "number" },
+        "sourceMaxThreshold": { "type": "number" },
+        "sourceReserveQty": { "type": "number" },
+        "sourceExpiryDate": { "type": "string", "maxLength": 32 },
+        "targetFacilityId": { "type": "string", "maxLength": 128 },
+        "targetFacilityName": { "type": "string", "maxLength": 160 },
+        "targetDistrict": { "type": "string", "maxLength": 80 },
+        "targetProvince": { "type": "string", "maxLength": 80 },
+        "targetAvailableQty": { "type": "number" },
+        "targetMinThreshold": { "type": "number" },
+        "targetCriticalThreshold": { "type": "number" },
+        "recommendedQty": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "priority": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM"] },
+        "rationale": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "COMPLETED"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["medicineId", "sourceFacilityId", "targetFacilityId", "recommendedQty", "distanceKm", "priority", "rationale", "status", "createdAt", "updatedAt", "isSimulated"]
+    },
+    "RecommendationApproval": {
+      "title": "Recommendation Approval Record",
+      "description": "Immutable approval, rejection, or completion decision log.",
+      "type": "object",
+      "properties": {
+        "recommendationId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["APPROVED", "REJECTED", "COMPLETED"] },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 400 },
+        "approvedQty": { "type": "number" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["recommendationId", "action", "actorUid", "actorName", "actorRole", "timestamp", "isSimulated"]
+    },
+    "ReportRecord": {
+      "title": "Generated Report Metadata",
+      "description": "Audit record of generated PDF/CSV analytical reports.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "reportType": { "type": "string", "maxLength": 80 },
+        "dateRangeStart": { "type": "string", "maxLength": 32 },
+        "dateRangeEnd": { "type": "string", "maxLength": 32 },
+        "provinceFilter": { "type": "string", "maxLength": 80 },
+        "districtFilter": { "type": "string", "maxLength": 80 },
+        "format": { "type": "string", "enum": ["PDF", "CSV"] },
+        "generatedBy": { "type": "string", "maxLength": 128 },
+        "generatedByName": { "type": "string", "maxLength": 120 },
+        "recordCount": { "type": "number" },
+        "summaryText": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["title", "reportType", "format", "generatedBy", "recordCount", "createdAt", "isSimulated"]
+    },
+    "AuditLog": {
+      "title": "Audit Log Entry",
+      "description": "Immutable chronological record of platform actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityName": { "type": "string", "maxLength": 180 },
+        "details": { "type": "string", "maxLength": 600 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "isSimulated": { "type": "boolean" }
+      },
+      "required": ["action", "entityType", "entityId", "details", "actorUid", "actorName", "actorRole", "timestamp", "isSimulated"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User accounts with role-based permissions and regional scope."
+    },
+    "/facilities/{facilityId}": {
+      "schema": { "$ref": "#/entities/Facility" },
+      "description": "Registered healthcare facilities across Rwanda."
+    },
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/Medicine" },
+      "description": "Master essential medicines catalogue."
+    },
+    "/inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/InventoryRecord" },
+      "description": "Facility medicine inventory records with configurable thresholds."
+    },
+    "/inventoryTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/InventoryTransaction" },
+      "description": "Immutable ledger of inventory changes."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertRecord" },
+      "description": "Automated operational alerts requiring triage or resolution."
+    },
+    "/recommendations/{recId}": {
+      "schema": { "$ref": "#/entities/RedistributionRecommendation" },
+      "description": "Redistribution proposals generated by the MediSentinel Intelligence Engine."
+    },
+    "/recommendationApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/RecommendationApproval" },
+      "description": "Immutable approval/rejection/completion logs for recommendations."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportRecord" },
+      "description": "Metadata records for generated national, district, and inventory reports."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Platform-wide immutable audit trail."
+    }
+  }
+}

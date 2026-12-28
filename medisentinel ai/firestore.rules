@@ -1,0 +1,471 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net — default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitive Helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'ol1vierunitrix@gmail.com';
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return hasUserDoc()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'VIEWER';
+    }
+
+    function userDistrict() {
+      return hasUserDoc()
+        && ('assignedDistrict' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedDistrict is string
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedDistrict
+        : '';
+    }
+
+    function userFacilityId() {
+      return hasUserDoc()
+        && ('assignedFacilityId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedFacilityId is string
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedFacilityId
+        : '';
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (isVerified() && userRole() == 'SUPER_ADMIN');
+    }
+
+    function isNationalAdmin() {
+      return isSuperAdmin() || (isVerified() && userRole() == 'NATIONAL_ADMIN');
+    }
+
+    function isDistrictAdmin() {
+      return isNationalAdmin() || (isVerified() && userRole() == 'DISTRICT_ADMIN');
+    }
+
+    function isFacilityManager() {
+      return isDistrictAdmin() || (isVerified() && userRole() == 'FACILITY_MANAGER');
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'assignedProvince', 'assignedDistrict', 'assignedFacilityId', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['SUPER_ADMIN', 'NATIONAL_ADMIN', 'DISTRICT_ADMIN', 'FACILITY_MANAGER', 'VIEWER']
+        && isOptString(data, 'assignedProvince', 80)
+        && isOptString(data, 'assignedDistrict', 80)
+        && isOptString(data, 'assignedFacilityId', 128)
+        && data.isActive is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidFacility(data) {
+      return data.keys().hasAll(['code', 'name', 'category', 'province', 'district', 'sector', 'latitude', 'longitude', 'status', 'isSimulated', 'createdAt', 'updatedAt', 'createdBy'])
+        && data.keys().hasOnly(['code', 'name', 'category', 'province', 'district', 'sector', 'address', 'latitude', 'longitude', 'phone', 'email', 'contactName', 'status', 'lastReportAt', 'isSimulated', 'createdAt', 'updatedAt', 'createdBy'])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+        && data.category in ['Hospital', 'Health Centre', 'Clinic', 'Pharmacy']
+        && data.province is string && data.province.size() >= 2 && data.province.size() <= 80
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80
+        && isOptString(data, 'address', 240)
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && isOptString(data, 'phone', 40)
+        && isOptString(data, 'email', 180)
+        && isOptString(data, 'contactName', 120)
+        && data.status in ['ACTIVE', 'INACTIVE']
+        && isOptString(data, 'lastReportAt', 64)
+        && data.isSimulated is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll(['code', 'name', 'category', 'unit', 'defaultCriticalThreshold', 'defaultMinThreshold', 'defaultMaxThreshold', 'isEssential', 'isSimulated', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'name', 'genericName', 'category', 'unit', 'defaultCriticalThreshold', 'defaultMinThreshold', 'defaultMaxThreshold', 'isEssential', 'isSimulated', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+        && isOptString(data, 'genericName', 160)
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 40
+        && data.defaultCriticalThreshold is number && data.defaultCriticalThreshold >= 0
+        && data.defaultMinThreshold is number && data.defaultMinThreshold >= data.defaultCriticalThreshold
+        && data.defaultMaxThreshold is number && data.defaultMaxThreshold >= data.defaultMinThreshold
+        && data.isEssential is bool
+        && data.isSimulated is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll(['facilityId', 'medicineId', 'quantity', 'criticalThreshold', 'minThreshold', 'maxThreshold', 'expiryDate', 'stockStatus', 'lastUpdatedAt', 'updatedBy', 'isSimulated'])
+        && data.keys().hasOnly(['facilityId', 'facilityName', 'province', 'district', 'medicineId', 'medicineCode', 'medicineName', 'category', 'unit', 'quantity', 'criticalThreshold', 'minThreshold', 'maxThreshold', 'expiryDate', 'batchNumber', 'stockStatus', 'lastUpdatedAt', 'updatedBy', 'updatedByName', 'isSimulated'])
+        && isValidId(data.facilityId)
+        && isOptString(data, 'facilityName', 160)
+        && isOptString(data, 'province', 80)
+        && isOptString(data, 'district', 80)
+        && isValidId(data.medicineId)
+        && isOptString(data, 'medicineCode', 40)
+        && isOptString(data, 'medicineName', 160)
+        && isOptString(data, 'category', 80)
+        && isOptString(data, 'unit', 40)
+        && data.quantity is number && data.quantity >= 0
+        && data.criticalThreshold is number && data.criticalThreshold >= 0
+        && data.minThreshold is number && data.minThreshold >= data.criticalThreshold
+        && data.maxThreshold is number && data.maxThreshold >= data.minThreshold
+        && data.expiryDate is string && data.expiryDate.size() <= 32
+        && isOptString(data, 'batchNumber', 64)
+        && data.stockStatus in ['CRITICAL_SHORTAGE', 'LOW_STOCK', 'ADEQUATE', 'EXCESS', 'EXPIRED']
+        && data.lastUpdatedAt is string && data.lastUpdatedAt.size() <= 64
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && isOptString(data, 'updatedByName', 120)
+        && data.isSimulated is bool;
+    }
+
+    function isValidInventoryTransaction(data) {
+      return data.keys().hasAll(['inventoryId', 'facilityId', 'medicineId', 'type', 'previousQuantity', 'delta', 'newQuantity', 'reason', 'performedBy', 'timestamp', 'isSimulated'])
+        && data.keys().hasOnly(['inventoryId', 'facilityId', 'facilityName', 'medicineId', 'medicineCode', 'medicineName', 'type', 'previousQuantity', 'delta', 'newQuantity', 'reason', 'referenceCode', 'performedBy', 'performedByName', 'timestamp', 'isSimulated'])
+        && isValidId(data.inventoryId)
+        && isValidId(data.facilityId)
+        && isOptString(data, 'facilityName', 160)
+        && isValidId(data.medicineId)
+        && isOptString(data, 'medicineCode', 40)
+        && isOptString(data, 'medicineName', 160)
+        && data.type in ['INITIAL', 'INCOMING', 'OUTGOING', 'ADJUSTMENT', 'REDISTRIBUTION_IN', 'REDISTRIBUTION_OUT']
+        && data.previousQuantity is number && data.previousQuantity >= 0
+        && data.delta is number
+        && data.newQuantity is number && data.newQuantity >= 0
+        && data.newQuantity == data.previousQuantity + data.delta
+        && data.reason is string && data.reason.size() <= 300
+        && isOptString(data, 'referenceCode', 80)
+        && data.performedBy is string && data.performedBy.size() <= 128
+        && isOptString(data, 'performedByName', 120)
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['type', 'severity', 'title', 'message', 'facilityId', 'status', 'createdAt', 'isSimulated'])
+        && data.keys().hasOnly(['type', 'severity', 'title', 'message', 'facilityId', 'facilityName', 'province', 'district', 'medicineId', 'medicineName', 'inventoryId', 'recommendationId', 'status', 'resolvedBy', 'resolvedByName', 'resolvedAt', 'createdAt', 'isSimulated'])
+        && data.type in ['CRITICAL_SHORTAGE', 'STOCK_OUT', 'EXCESS_STOCK', 'EXPIRING_SOON', 'EXPIRED', 'OVERDUE_REPORT', 'REDISTRIBUTION_PENDING']
+        && data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
+        && isValidId(data.facilityId)
+        && isOptString(data, 'facilityName', 160)
+        && isOptString(data, 'province', 80)
+        && isOptString(data, 'district', 80)
+        && isOptString(data, 'medicineId', 128)
+        && isOptString(data, 'medicineName', 160)
+        && isOptString(data, 'inventoryId', 128)
+        && isOptString(data, 'recommendationId', 128)
+        && data.status in ['OPEN', 'RESOLVED']
+        && isOptString(data, 'resolvedBy', 128)
+        && isOptString(data, 'resolvedByName', 120)
+        && isOptString(data, 'resolvedAt', 64)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    function isValidRecommendation(data) {
+      return data.keys().hasAll(['medicineId', 'sourceFacilityId', 'targetFacilityId', 'recommendedQty', 'distanceKm', 'priority', 'rationale', 'status', 'createdAt', 'updatedAt', 'isSimulated'])
+        && data.keys().hasOnly(['medicineId', 'medicineCode', 'medicineName', 'unit', 'sourceFacilityId', 'sourceFacilityName', 'sourceDistrict', 'sourceProvince', 'sourceAvailableQty', 'sourceMaxThreshold', 'sourceReserveQty', 'sourceExpiryDate', 'targetFacilityId', 'targetFacilityName', 'targetDistrict', 'targetProvince', 'targetAvailableQty', 'targetMinThreshold', 'targetCriticalThreshold', 'recommendedQty', 'distanceKm', 'priority', 'rationale', 'status', 'reviewedBy', 'reviewedByName', 'reviewedAt', 'reviewNote', 'completedAt', 'createdAt', 'updatedAt', 'isSimulated'])
+        && isValidId(data.medicineId)
+        && isOptString(data, 'medicineCode', 40)
+        && isOptString(data, 'medicineName', 160)
+        && isOptString(data, 'unit', 40)
+        && isValidId(data.sourceFacilityId)
+        && isOptString(data, 'sourceFacilityName', 160)
+        && isOptString(data, 'sourceDistrict', 80)
+        && isOptString(data, 'sourceProvince', 80)
+        && isValidId(data.targetFacilityId)
+        && isOptString(data, 'targetFacilityName', 160)
+        && isOptString(data, 'targetDistrict', 80)
+        && isOptString(data, 'targetProvince', 80)
+        && isOptString(data, 'sourceExpiryDate', 32)
+        && data.recommendedQty is number && data.recommendedQty > 0
+        && data.distanceKm is number && data.distanceKm >= 0
+        && data.priority in ['CRITICAL', 'HIGH', 'MEDIUM']
+        && data.rationale is string && data.rationale.size() >= 4 && data.rationale.size() <= 600
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED', 'COMPLETED']
+        && isOptString(data, 'reviewedBy', 128)
+        && isOptString(data, 'reviewedByName', 120)
+        && isOptString(data, 'reviewedAt', 64)
+        && isOptString(data, 'reviewNote', 400)
+        && isOptString(data, 'completedAt', 64)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    function isValidApproval(data) {
+      return data.keys().hasAll(['recommendationId', 'action', 'actorUid', 'actorName', 'actorRole', 'timestamp', 'isSimulated'])
+        && data.keys().hasOnly(['recommendationId', 'action', 'actorUid', 'actorName', 'actorRole', 'note', 'approvedQty', 'timestamp', 'isSimulated'])
+        && isValidId(data.recommendationId)
+        && data.action in ['APPROVED', 'REJECTED', 'COMPLETED']
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() <= 120
+        && data.actorRole is string && data.actorRole.size() <= 40
+        && isOptString(data, 'note', 400)
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['title', 'reportType', 'format', 'generatedBy', 'recordCount', 'createdAt', 'isSimulated'])
+        && data.keys().hasOnly(['title', 'reportType', 'dateRangeStart', 'dateRangeEnd', 'provinceFilter', 'districtFilter', 'format', 'generatedBy', 'generatedByName', 'recordCount', 'summaryText', 'createdAt', 'isSimulated'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.reportType is string && data.reportType.size() <= 80
+        && isOptString(data, 'dateRangeStart', 32)
+        && isOptString(data, 'dateRangeEnd', 32)
+        && isOptString(data, 'provinceFilter', 80)
+        && isOptString(data, 'districtFilter', 80)
+        && data.format in ['PDF', 'CSV']
+        && data.generatedBy is string && data.generatedBy.size() <= 128
+        && isOptString(data, 'generatedByName', 120)
+        && data.recordCount is number && data.recordCount >= 0
+        && isOptString(data, 'summaryText', 500)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'details', 'actorUid', 'actorName', 'actorRole', 'timestamp', 'isSimulated'])
+        && data.keys().hasOnly(['action', 'entityType', 'entityId', 'entityName', 'details', 'actorUid', 'actorName', 'actorRole', 'timestamp', 'isSimulated'])
+        && data.action is string && data.action.size() <= 80
+        && data.entityType is string && data.entityType.size() <= 60
+        && data.entityId is string && data.entityId.size() <= 128
+        && isOptString(data, 'entityName', 180)
+        && data.details is string && data.details.size() <= 600
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() <= 120
+        && data.actorRole is string && data.actorRole.size() <= 40
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.isSimulated is bool;
+    }
+
+    // ---------- 1. Users (PII Isolated) ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isNationalAdmin());
+      allow list: if isNationalAdmin() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && request.auth.uid == userId
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'SUPER_ADMIN')
+          || (incoming().role == 'VIEWER' && incoming().isActive == true)
+        );
+      allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming()) && (
+        (
+          isSuperAdmin()
+          && incoming().uid == existing().uid
+          && incoming().email == existing().email
+          && incoming().createdAt == existing().createdAt
+        )
+        || (
+          request.auth.uid == userId
+          && incoming().uid == existing().uid
+          && incoming().email == existing().email
+          && incoming().role == existing().role
+          && incoming().isActive == existing().isActive
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(userId) && isSuperAdmin() && request.auth.uid != userId;
+    }
+
+    // ---------- 2. Facilities ----------
+    match /facilities/{facilityId} {
+      allow get: if isValidId(facilityId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(facilityId) && isDistrictAdmin() && isValidFacility(incoming())
+        && incoming().createdBy == request.auth.uid
+        && (isNationalAdmin() || incoming().district == userDistrict());
+      allow update: if isValidId(facilityId) && isValidFacility(incoming())
+        && incoming().isSimulated == existing().isSimulated
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && (
+          isNationalAdmin()
+          || (
+            isDistrictAdmin()
+            && existing().district == userDistrict()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'sector', 'address', 'latitude', 'longitude', 'phone', 'email', 'contactName', 'status', 'lastReportAt', 'updatedAt'])
+          )
+          || (
+            isFacilityManager()
+            && facilityId == userFacilityId()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastReportAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(facilityId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 3. Medicines ----------
+    match /medicines/{medicineId} {
+      allow get: if isValidId(medicineId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(medicineId) && isNationalAdmin() && isValidMedicine(incoming());
+      allow update: if isValidId(medicineId) && isNationalAdmin() && isValidMedicine(incoming())
+        && incoming().isSimulated == existing().isSimulated
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(medicineId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 4. Inventory ----------
+    match /inventory/{inventoryId} {
+      allow get: if isValidId(inventoryId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(inventoryId) && isFacilityManager() && isValidInventory(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && (
+          isNationalAdmin()
+          || (userRole() == 'DISTRICT_ADMIN' && incoming().district == userDistrict())
+          || (userRole() == 'FACILITY_MANAGER' && incoming().facilityId == userFacilityId())
+        );
+      allow update: if isValidId(inventoryId) && isFacilityManager() && isValidInventory(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().facilityId == existing().facilityId
+        && incoming().medicineId == existing().medicineId
+        && incoming().isSimulated == existing().isSimulated
+        && (
+          (isNationalAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'criticalThreshold', 'minThreshold', 'maxThreshold', 'expiryDate', 'batchNumber', 'stockStatus', 'lastUpdatedAt', 'updatedBy', 'updatedByName', 'facilityName', 'province', 'district', 'medicineCode', 'medicineName', 'category', 'unit']))
+          || (
+            userRole() == 'DISTRICT_ADMIN'
+            && existing().district == userDistrict()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'criticalThreshold', 'minThreshold', 'maxThreshold', 'expiryDate', 'batchNumber', 'stockStatus', 'lastUpdatedAt', 'updatedBy', 'updatedByName'])
+          )
+          || (
+            userRole() == 'FACILITY_MANAGER'
+            && existing().facilityId == userFacilityId()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'expiryDate', 'batchNumber', 'stockStatus', 'lastUpdatedAt', 'updatedBy', 'updatedByName'])
+          )
+        );
+      allow delete: if isValidId(inventoryId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 5. Inventory Transactions (Append-Only Ledger) ----------
+    match /inventoryTransactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(txId) && isFacilityManager() && isValidInventoryTransaction(incoming())
+        && incoming().performedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(txId) && isSuperAdmin() && existing().isSimulated == true;
+    }
+
+    // ---------- 6. Alerts ----------
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(alertId) && isFacilityManager() && isValidAlert(incoming());
+      allow update: if isValidId(alertId) && isDistrictAdmin() && isValidAlert(incoming())
+        && incoming().isSimulated == existing().isSimulated
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isNationalAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedBy', 'resolvedByName', 'resolvedAt', 'severity', 'message', 'title']))
+          || (
+            existing().status == 'OPEN'
+            && existing().district == userDistrict()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedBy', 'resolvedByName', 'resolvedAt'])
+          )
+        );
+      allow delete: if isValidId(alertId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 7. Redistribution Recommendations ----------
+    match /recommendations/{recId} {
+      allow get: if isValidId(recId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(recId) && isNationalAdmin() && isValidRecommendation(incoming())
+        && incoming().status == 'PENDING';
+      allow update: if isValidId(recId) && isNationalAdmin() && isValidRecommendation(incoming())
+        && incoming().sourceFacilityId == existing().sourceFacilityId
+        && incoming().targetFacilityId == existing().targetFacilityId
+        && incoming().medicineId == existing().medicineId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isSimulated == existing().isSimulated
+        && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedByName', 'reviewedAt', 'reviewNote', 'completedAt', 'updatedAt']))
+          || (
+            existing().status == 'PENDING'
+            && incoming().status in ['APPROVED', 'REJECTED']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedByName', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          )
+          || (
+            existing().status == 'APPROVED'
+            && incoming().status == 'COMPLETED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(recId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 8. Recommendation Approvals (Append-Only Ledger) ----------
+    match /recommendationApprovals/{approvalId} {
+      allow get: if isValidId(approvalId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(approvalId) && isNationalAdmin() && isValidApproval(incoming())
+        && incoming().actorUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(approvalId) && isSuperAdmin() && existing().isSimulated == true;
+    }
+
+    // ---------- 9. Reports ----------
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn();
+      allow list: if isSignedIn() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(reportId) && isDistrictAdmin() && isValidReport(incoming())
+        && incoming().generatedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(reportId) && (isSuperAdmin() || (isNationalAdmin() && existing().isSimulated == true));
+    }
+
+    // ---------- 10. Audit Logs (Append-Only Ledger) ----------
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isNationalAdmin();
+      allow list: if isNationalAdmin() && request.query.limit != null && request.query.limit <= 500;
+      allow create: if isValidId(logId) && isVerified() && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isSuperAdmin() && existing().isSimulated == true;
+    }
+  }
+}
